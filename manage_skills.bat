@@ -53,51 +53,107 @@ echo   Global Sync     : ~/.gemini/config/skills.json [LINKED]
 echo   Log File        : skills_transactions.txt
 echo ==============================================================================
 echo.
-echo   -- [ EXPLORE ^& INSPECT ] ---------------------------------------------------
+echo   -- [ QUICK ACTIONS ] -------------------------------------------------------
 echo   [1] List All Skills              View active vs archived skills
-echo   [2] Inspect Skill Details        Look up what any skill does (one-liner)
-echo   [3] Open Summary Guide           Open full SKILLS_SUMMARY.txt in text editor
-echo   [J] Open Global skills.json      Open and inspect ~/.gemini/config/skills.json
-echo   [G] Auto-Generate Summary        Rebuild SKILLS_SUMMARY.txt from all SKILL.md files
+echo   [2] Inspect Skill Details        Look up what any skill does
+echo   [3] Disable a Skill              Move: Active   -^> Archived
+echo   [4] Enable a Skill               Move: Archived -^> Active
+echo   [5] Enable All Skills            Move all archived skills to active
 echo.
-echo   -- [ TOGGLE ^& OPTIMIZE ] ---------------------------------------------------
-echo   [4] Disable a Skill              Move: Active   -^> Archived
-echo   [5] Enable a Skill               Move: Archived -^> Active
-echo   [6] Optimize Web Sub-Skills      Archive sub-skills (Save ~2,000 tokens)
-echo   [7] Enable All Skills            Move all archived skills to active
+echo   -- [ MANAGE ^& TOOLS ] ------------------------------------------------------
+echo   [6] Skill Library                Add, rename, remove, or open folder  [^>]
+echo   [7] Summary ^& Config             Summary guide, rebuild, skills.json  [^>]
+echo   [8] Backup ^& Logs                Mirror backup or transaction log     [^>]
 echo.
-echo   -- [ HISTORY ^& UNDO / REDO ] -----------------------------------------------
-echo   [U] Undo Last Action             Revert previous move/toggle transaction
-echo   [R] Redo Last Action             Re-apply previously undone transaction
-echo.
-echo   -- [ BACKUP ^& LOGS ] -------------------------------------------------------
-echo   [8] Run Backup Utility           Mirror active skills to BACKUP\
-echo   [9] Open Transaction Log         View last 100 move/copy events in text editor
-echo.
-echo   -- [ SYSTEM ] --------------------------------------------------------------
+echo   -- [ HISTORY ^& SYSTEM ] ----------------------------------------------------
+echo   [U] Undo   [R] Redo              Revert or re-apply last transaction
 echo   [0] Exit Manager
 echo ==============================================================================
 echo.
 set "CHOICE="
-set /p "CHOICE=Select an option [0-9, U, R, G, J]: "
+set /p "CHOICE=Select an option [0-8, U, R]: "
 if not defined CHOICE goto :menu
 set "CHOICE=!CHOICE: =!"
 
-if /i "!CHOICE!"=="J" goto :view_skills_json
-if /i "!CHOICE!"=="G" goto :generate_summary
 if /i "!CHOICE!"=="U" goto :undo_action
 if /i "!CHOICE!"=="R" goto :redo_action
 if "!CHOICE!"=="1" goto :list_skills
 if "!CHOICE!"=="2" goto :inspect_skill
-if "!CHOICE!"=="3" goto :view_summary
-if "!CHOICE!"=="4" goto :disable_single
-if "!CHOICE!"=="5" goto :enable_single
-if "!CHOICE!"=="6" goto :disable_web_subskills
-if "!CHOICE!"=="7" goto :enable_all
-if "!CHOICE!"=="8" goto :backup_skills
-if "!CHOICE!"=="9" goto :view_log
+if "!CHOICE!"=="3" goto :disable_single
+if "!CHOICE!"=="4" goto :enable_single
+if "!CHOICE!"=="5" goto :enable_all
+if "!CHOICE!"=="6" goto :submenu_library
+if "!CHOICE!"=="7" goto :submenu_summary
+if "!CHOICE!"=="8" goto :submenu_backup
 if "!CHOICE!"=="0" exit /b
 goto :menu
+
+:submenu_library
+cls
+echo ==============================================================================
+echo                            SKILL LIBRARY MANAGEMENT
+echo ==============================================================================
+echo   [A] Add New Skill                Install skill(s) from GitHub URL or folder
+echo   [N] Rename a Skill               Rename an active or archived skill folder
+echo   [D] Remove a Skill               Permanently delete a skill folder
+echo   [O] Open Skills Folder           Open skills directory in File Explorer
+echo   [0] Back to Main Menu
+echo ==============================================================================
+echo.
+set "SUB="
+set /p "SUB=Select an option [A, N, D, O, 0]: "
+if not defined SUB goto :submenu_library
+set "SUB=!SUB: =!"
+if /i "!SUB!"=="A" goto :add_skill
+if /i "!SUB!"=="N" goto :rename_skill
+if /i "!SUB!"=="D" goto :remove_skill
+if /i "!SUB!"=="O" goto :open_skills_folder
+if "!SUB!"=="0" goto :menu
+goto :submenu_library
+
+:open_skills_folder
+start "" "%SCRIPT_DIR%"
+goto :submenu_library
+
+:submenu_summary
+cls
+echo ==============================================================================
+echo                          SUMMARY ^& GLOBAL CONFIG
+echo ==============================================================================
+echo   [1] Open Summary Guide           Open full SKILLS_SUMMARY.txt in editor
+echo   [2] Auto-Generate Summary        Rebuild SKILLS_SUMMARY.txt from SKILL.md
+echo   [3] Open Global skills.json      Inspect ~/.gemini/config/skills.json
+echo   [0] Back to Main Menu
+echo ==============================================================================
+echo.
+set "SUB="
+set /p "SUB=Select an option [1, 2, 3, 0]: "
+if not defined SUB goto :submenu_summary
+set "SUB=!SUB: =!"
+if "!SUB!"=="1" goto :view_summary
+if "!SUB!"=="2" goto :generate_summary
+if "!SUB!"=="3" goto :view_skills_json
+if "!SUB!"=="0" goto :menu
+goto :submenu_summary
+
+:submenu_backup
+cls
+echo ==============================================================================
+echo                               BACKUP ^& LOGS
+echo ==============================================================================
+echo   [1] Run Backup Utility           Mirror active skills to BACKUP\
+echo   [2] Open Transaction Log         View last 100 events in text editor
+echo   [0] Back to Main Menu
+echo ==============================================================================
+echo.
+set "SUB="
+set /p "SUB=Select an option [1, 2, 0]: "
+if not defined SUB goto :submenu_backup
+set "SUB=!SUB: =!"
+if "!SUB!"=="1" goto :backup_skills
+if "!SUB!"=="2" goto :view_log
+if "!SUB!"=="0" goto :menu
+goto :submenu_backup
 
 :view_skills_json
 cls
@@ -210,16 +266,9 @@ echo SKILL DETAILS: !QUERY!
 echo ==============================================================================
 echo.
 if not exist "%SUMMARY_FILE%" (
-    echo [ERROR] %SUMMARY_FILE% does not exist. Run [G] to generate it first.
+    echo [ERROR] %SUMMARY_FILE% does not exist. Open Summary ^& Config [7] -^> [2] to generate it.
 ) else (
-    set "FOUND="
-    for /f "delims=" %%L in ('findstr /i /c:"!QUERY!:" "%SUMMARY_FILE%"') do (
-        echo %%L
-        set "FOUND=1"
-    )
-    if not defined FOUND (
-        echo [NOT FOUND] That skill is not listed in SKILLS_SUMMARY.txt.
-    )
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$q = [regex]::Escape('!QUERY!'); $lines = Get-Content -LiteralPath '%SUMMARY_FILE%' -Encoding UTF8; $hits = $lines | Where-Object { $_ -match ('(?i)^(?:\W|\*|-)?\s*' + $q + '(?:\s*\[(?:Active|Archived)\])?\s*:') }; if ($hits) { $hits | ForEach-Object { Write-Host $_ } } else { Write-Host '[NOT FOUND] That skill is not listed in SKILLS_SUMMARY.txt.' -ForegroundColor Yellow }" <nul
 )
 echo.
 echo ==============================================================================
@@ -272,7 +321,75 @@ if exist "%DISABLED_DIR%\!TARGET!" (
     set /p "REPLACE=Overwrite / replace it? [Y/N]: "
     if /i not "!REPLACE!"=="Y" (
         echo [CANCELLED] Move cancelled.
-        call :log_transaction "DISABLE" "Move of '!TARGET!' cancelled by user" "CANCELLED"
+        call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "DISABLE" "Move of '!TARGET!' cancelled by user" "CANCELLED"
         pause
         goto :menu
     )
@@ -282,11 +399,147 @@ if exist "%DISABLED_DIR%\!TARGET!" (
 move "%ACTIVE_DIR%\!TARGET!" "%DISABLED_DIR%\" >nul
 if exist "%DISABLED_DIR%\!TARGET!" (
     echo [SUCCESS] "!TARGET!" is now archived [0 context tokens].
-    call :log_transaction "DISABLE" "Moved '!TARGET!' from active to archive" "SUCCESS"
+    call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "DISABLE" "Moved '!TARGET!' from active to archive" "SUCCESS"
     powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%skills_history.ps1" -Action Record -Type DISABLE -Skills "!TARGET!" <nul
 ) else (
     echo [ERROR] Failed to move "!TARGET!".
-    call :log_transaction "DISABLE" "Failed to move '!TARGET!' from active to archive" "FAILED"
+    call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "DISABLE" "Failed to move '!TARGET!' from active to archive" "FAILED"
 )
 pause
 goto :menu
@@ -337,7 +590,75 @@ if exist "%ACTIVE_DIR%\!TARGET!" (
     set /p "REPLACE=Overwrite / replace it? [Y/N]: "
     if /i not "!REPLACE!"=="Y" (
         echo [CANCELLED] Move cancelled.
-        call :log_transaction "ENABLE" "Move of '!TARGET!' cancelled by user" "CANCELLED"
+        call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "ENABLE" "Move of '!TARGET!' cancelled by user" "CANCELLED"
         pause
         goto :menu
     )
@@ -347,11 +668,147 @@ if exist "%ACTIVE_DIR%\!TARGET!" (
 move "%DISABLED_DIR%\!TARGET!" "%ACTIVE_DIR%\" >nul
 if exist "%ACTIVE_DIR%\!TARGET!" (
     echo [SUCCESS] "!TARGET!" is now active.
-    call :log_transaction "ENABLE" "Moved '!TARGET!' from archive to active" "SUCCESS"
+    call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "ENABLE" "Moved '!TARGET!' from archive to active" "SUCCESS"
     powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%skills_history.ps1" -Action Record -Type ENABLE -Skills "!TARGET!" <nul
 ) else (
     echo [ERROR] Failed to move "!TARGET!".
-    call :log_transaction "ENABLE" "Failed to move '!TARGET!' from archive to active" "FAILED"
+    call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "ENABLE" "Failed to move '!TARGET!' from archive to active" "FAILED"
 )
 pause
 goto :menu
@@ -373,12 +830,148 @@ for %%S in (%SUBSKILLS%) do (
         move "%ACTIVE_DIR%\%%S" "%DISABLED_DIR%\" >nul
         if exist "%DISABLED_DIR%\%%S" (
             echo   [-] Archived: %%S
-            call :log_transaction "DISABLE_WEB" "Moved '%%S' from active to archive" "SUCCESS"
+            call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "DISABLE_WEB" "Moved '%%S' from active to archive" "SUCCESS"
             set /a moved_count+=1
             if defined moved_list (set "moved_list=!moved_list!,%%S") else (set "moved_list=%%S")
         ) else (
             echo   [!] Error moving: %%S
-            call :log_transaction "DISABLE_WEB" "Failed moving '%%S' to archive" "FAILED"
+            call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "DISABLE_WEB" "Failed moving '%%S' to archive" "FAILED"
         )
     )
 )
@@ -408,12 +1001,148 @@ for /d %%D in ("%DISABLED_DIR%\*") do (
         move "%%~fD" "%ACTIVE_DIR%\" >nul
         if exist "%ACTIVE_DIR%\!SKILLNAME!" (
             echo   [+] Activated: !SKILLNAME!
-            call :log_transaction "ENABLE_ALL" "Moved '!SKILLNAME!' from archive to active" "SUCCESS"
+            call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "ENABLE_ALL" "Moved '!SKILLNAME!' from archive to active" "SUCCESS"
             set /a count+=1
             if defined moved_list (set "moved_list=!moved_list!,!SKILLNAME!") else (set "moved_list=!SKILLNAME!")
         ) else (
             echo   [!] Error moving: !SKILLNAME!
-            call :log_transaction "ENABLE_ALL" "Failed moving '!SKILLNAME!' to active" "FAILED"
+            call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "ENABLE_ALL" "Failed moving '!SKILLNAME!' to active" "FAILED"
         )
     )
 )
@@ -438,7 +1167,75 @@ if exist "%BACKUP_SCRIPT%" (
     call "%BACKUP_SCRIPT%" nopause
 ) else (
     echo [ERROR] Backup script not found: "%BACKUP_SCRIPT%"
-    call :log_transaction "BACKUP" "Backup script not found at %BACKUP_SCRIPT%" "FAILED"
+    call :add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
+
+:log_transaction "BACKUP" "Backup script not found at %BACKUP_SCRIPT%" "FAILED"
 )
 echo.
 echo ==============================================================================
@@ -489,6 +1286,74 @@ if not exist "%SUMMARY_FILE%" (
 echo Opening SKILLS_SUMMARY.txt in default text editor...
 start "" "%SUMMARY_FILE%"
 goto :menu
+
+:add_skill
+cls
+echo ==============================================================================
+echo                       ADD NEW SKILL [GitHub / Local]
+echo ==============================================================================
+set "ADD_SCRIPT=%SCRIPT_DIR%add_skill.ps1"
+if not exist "%ADD_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%ADD_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ADD_SCRIPT%" -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:rename_skill
+cls
+echo ==============================================================================
+echo                               RENAME A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Rename -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:remove_skill
+cls
+echo ==============================================================================
+echo                               REMOVE A SKILL
+echo ==============================================================================
+set "OPS_SCRIPT=%SCRIPT_DIR%manage_skill_ops.ps1"
+if not exist "%OPS_SCRIPT%" (
+    echo [ERROR] Helper script not found: "%OPS_SCRIPT%"
+    pause
+    goto :submenu_library
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%OPS_SCRIPT%" -Action Remove -ActiveDir "%ACTIVE_DIR%" -DisabledDir "%DISABLED_DIR%" -LogFile "%LOG_FILE%"
+if !errorlevel!==0 call :offer_summary_update
+echo.
+echo ==============================================================================
+pause
+goto :submenu_library
+
+:offer_summary_update
+echo.
+set "UPD_SUM="
+set /p "UPD_SUM=Update SKILLS_SUMMARY.txt now? [Y/N]: "
+if /i "!UPD_SUM!"=="Y" (
+    if exist "%SCRIPT_DIR%generate_summary.bat" (
+        echo.
+        call "%SCRIPT_DIR%generate_summary.bat" nopause
+    ) else (
+        echo [ERROR] generate_summary.bat not found.
+    )
+)
+exit /b
 
 :log_transaction
 set "LOG_TIME=%DATE% %TIME%"
