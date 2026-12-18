@@ -6,6 +6,7 @@ BACKUP/
 # Local state & logs
 skills_transactions.txt
 skills_history.json
+SKILLS_SUMMARY.txt
 TARGET
 *.log
 *.lnk

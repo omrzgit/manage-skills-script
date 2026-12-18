@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$ConfigPath = "",
     [string]$OutputPath = "",
     [string]$ActiveDir = "",
@@ -37,16 +37,54 @@ function Parse-SkillFile($skillFilePath, $status) {
     $name = ""
     $desc = ""
     
-    if ($content -match '(?ms)^---\s*\r?\n(.*?)\r?\n---') {
+    $body = $content
+    if ($content -match '(?ms)^---\s*\r?\n(.*?)\r?\n---\s*\r?\n?(.*)$') {
         $frontmatter = $matches[1]
+        $body = $matches[2]
         if ($frontmatter -match '(?m)^name:\s*([^\r\n]+)') {
-            $name = $matches[1].Trim()
+            $name = $matches[1].Trim().Trim('"').Trim("'")
         }
         if ($frontmatter -match '(?ms)^description:\s*([|>]-?\s*\r?\n\s+.*?(?=\r?\n[a-zA-Z0-9_-]+:|\r?\n---|\Z))') {
             $desc = $matches[1] -replace '^[|>]-?\s*', ''
             $desc = ($desc -split "\r?\n" | ForEach-Object { $_.Trim() }) -join " "
         } elseif ($frontmatter -match '(?m)^description:\s*([^\r\n]+)') {
-            $desc = $matches[1].Trim()
+            $desc = $matches[1].Trim().Trim('"').Trim("'")
+        }
+    }
+
+    if (-not $desc) {
+        # Fallback for SKILL.md files without YAML frontmatter
+        if ($body -match '(?ms)^##\s*(?:Objective|Overview|Purpose|Summary|Description)\s*\r?\n+(.+?)(?=\r?\n\s*\r?\n|\r?\n#|\Z)') {
+            $desc = $matches[1]
+        } else {
+            $proseLines = @()
+            $titleLine = ""
+            foreach ($line in ($body -split "\r?\n")) {
+                $t = $line.Trim()
+                if (-not $t) {
+                    if ($proseLines.Count -gt 0) { break }
+                    continue
+                }
+                if ($t -match '^#\s+(.+)$' -and -not $titleLine) {
+                    $titleLine = ($matches[1] -replace '^Skill File:\s*', '').Trim()
+                    continue
+                }
+                if ($t -match '^(#+|---+|===+|\|)') { continue }
+                $proseLines += $t
+                if (($proseLines -join " ").Length -ge 220) { break }
+            }
+            if ($proseLines.Count -gt 0) {
+                $joined = $proseLines -join " "
+                $desc = if ($titleLine) { "$titleLine. $joined" } else { $joined }
+            } elseif ($titleLine) {
+                $desc = $titleLine
+            }
+        }
+        if ($desc) {
+            $desc = ($desc -replace '[\r\n]+', ' ' -replace '\s{2,}', ' ' -replace '(\*\*|__|`)', '').Trim()
+            if ($desc.Length -gt 280) {
+                $desc = $desc.Substring(0, 277).TrimEnd() + "..."
+            }
         }
     }
     
