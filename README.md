@@ -21,8 +21,7 @@ Enables instant global activation, archiving, skill library installation (from G
   - **`[7] Summary & Config`**:
     - `[1]` Open `SKILLS_SUMMARY.txt` in your default text editor.
     - `[2]` Auto-Generate Summary by parsing `SKILL.md` frontmatter and fallback prose (`generate_summary.ps1`).
-    - `[3]` Verify / Repair Global Link (`~/.gemini/config/skills` junction diagnostics and `~/.agents/skills` status).
-    - `[4]` Open Global Config Folder (`~/.gemini/config/`) in File Explorer.
+    - `[3]` Open Global Config Folder (`~/.gemini/config/`) in File Explorer.
   - **`[8] Backup & Logs`**:
     - `[1]` Run Robocopy mirror backup of `active\` to `BACKUP\`.
     - `[2]` Open the rolling transaction log (`skills_transactions.txt`, last 100 events).
@@ -88,7 +87,7 @@ manage-skills-script/
   -- [ MANAGE & TOOLS ] ------------------------------------------------------
   [5] Skill Library                Add, rename, or remove skills         [>]
   [6] Enable All Skills            Move all archived skills to active
-  [7] Summary & Config             Summary guide, rebuild, global link   [>]
+  [7] Summary & Config             Summary guide, rebuild, global config [>]
   [8] Backup & Logs                Mirror backup or transaction log      [>]
 
   -- [ HISTORY & SYSTEM ] ----------------------------------------------------
@@ -108,7 +107,7 @@ manage-skills-script/
 ```
 
 - Because it is an NTFS junction, moving a skill between `active\` and `archived\` immediately updates what Antigravity discovers globally without copying files.
-- Use `[7] Summary & Config` -> `[3] Verify / Repair Global Link` at any time to check or repair the junction and see how many standalone skills exist in `%USERPROFILE%\.agents\skills`.
+- If the junction does not exist at startup, `manage_skills.bat` recreates it automatically. Use `[7] Summary & Config` -> `[3] Open Global Config Folder` to inspect `%USERPROFILE%\.gemini\config\`.
 
 ---
 

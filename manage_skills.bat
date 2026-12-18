@@ -20,7 +20,6 @@ set "LOG_FILE=%SCRIPT_DIR%skills_transactions.txt"
 set "SUMMARY_FILE=%SCRIPT_DIR%SKILLS_SUMMARY.txt"
 set "GLOBAL_CONFIG_DIR=%USERPROFILE%\.gemini\config"
 set "GLOBAL_SKILLS_LINK=%GLOBAL_CONFIG_DIR%\skills"
-set "GLOBAL_AGENTS_DIR=%USERPROFILE%\.agents\skills"
 
 :: Ensure base directories exist
 if not exist "%ACTIVE_DIR%" mkdir "%ACTIVE_DIR%"
@@ -47,7 +46,7 @@ fsutil reparsepoint query "%GLOBAL_SKILLS_LINK%" >nul 2>&1
 if not errorlevel 1 (
     set "LINK_STATUS=JUNCTION LINKED"
 ) else (
-    if exist "%GLOBAL_SKILLS_LINK%" set "LINK_STATUS=PLAIN DIR - CHECK [7]->[3]"
+    if exist "%GLOBAL_SKILLS_LINK%" set "LINK_STATUS=PLAIN DIR (NOT A JUNCTION)"
 )
 
 echo ==============================================================================
@@ -128,19 +127,17 @@ echo                          SUMMARY ^& GLOBAL CONFIG
 echo ==============================================================================
 echo   [1] Open Summary Guide           Open full SKILLS_SUMMARY.txt in editor
 echo   [2] Auto-Generate Summary        Rebuild SKILLS_SUMMARY.txt from SKILL.md
-echo   [3] Verify / Repair Global Link  Check ~/.gemini/config/skills junction
-echo   [4] Open Global Config Folder    Open ~/.gemini/config/ in Explorer
+echo   [3] Open Global Config Folder    Open ~/.gemini/config/ in Explorer
 echo   [0] Back to Main Menu
 echo ==============================================================================
 echo.
 set "SUB="
-set /p "SUB=Select an option [1-4, 0]: "
+set /p "SUB=Select an option [1-3, 0]: "
 if not defined SUB goto :submenu_summary
 set "SUB=!SUB: =!"
 if "!SUB!"=="1" goto :view_summary
 if "!SUB!"=="2" goto :generate_summary
-if "!SUB!"=="3" goto :verify_global_link
-if "!SUB!"=="4" goto :open_global_config
+if "!SUB!"=="3" goto :open_global_config
 if "!SUB!"=="0" goto :menu
 goto :submenu_summary
 
@@ -166,22 +163,6 @@ goto :submenu_backup
 :open_global_config
 start "" "%GLOBAL_CONFIG_DIR%"
 goto :submenu_summary
-
-:verify_global_link
-cls
-echo ==============================================================================
-echo                   GLOBAL SKILL DISCOVERY DIAGNOSTICS
-echo ==============================================================================
-echo Target Active Pool  : %ACTIVE_DIR%
-echo Global Discovery    : %GLOBAL_SKILLS_LINK%
-echo Home Agents Skills  : %GLOBAL_AGENTS_DIR%
-echo ------------------------------------------------------------------------------
-echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$link = '%GLOBAL_SKILLS_LINK%'; $target = '%ACTIVE_DIR%'; $agents = '%GLOBAL_AGENTS_DIR%'; if (Test-Path -LiteralPath $link) { $item = Get-Item -LiteralPath $link -Force; if ($item.LinkType -eq 'Junction') { $resolved = ($item.Target -join ', '); if ($item.Target -contains $target) { Write-Host ('[PASS] ~/.gemini/config/skills is a Junction -> ' + $resolved) -ForegroundColor Green } else { Write-Host ('[WARN] ~/.gemini/config/skills points elsewhere: ' + $resolved) -ForegroundColor Yellow; $ans = Read-Host 'Re-point junction to active\? [Y/N]'; if ($ans -match '^(y|yes)$') { cmd /c rmdir \"$link\" | Out-Null; cmd /c mklink /J \"$link\" \"$target\" } } } else { Write-Host '[WARN] ~/.gemini/config/skills is a plain directory, not a junction.' -ForegroundColor Yellow } } else { Write-Host '[MISSING] ~/.gemini/config/skills does not exist. Creating junction...' -ForegroundColor Yellow; cmd /c mklink /J \"$link\" \"$target\" }; Write-Host ''; if (Test-Path -LiteralPath $agents) { $aCount = @(Get-ChildItem -LiteralPath $agents -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') }).Count; Write-Host ('[INFO] ~/.agents/skills (standalone global dir): ' + $aCount + ' skill(s) installed.') -ForegroundColor Cyan }"
-echo.
-echo ==============================================================================
-pause
-goto :menu
 
 :undo_action
 cls
